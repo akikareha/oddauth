@@ -1,0 +1,15 @@
+proxy:
+  addr: "0.0.0.0:8081"
+  target: "http://localhost:8080"
+
+paths:
+  - "/add/"
+  - "/archive/"
+  - "/delete/"
+  - "/edit/"
+  - "/rename/"
+  - "/upload/"
+
+auth:
+  username: "HelloWorld"
+  password: "SuperStrongPassw0rd"
