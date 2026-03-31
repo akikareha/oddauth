@@ -7,9 +7,18 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+
+	"golang.org/x/crypto/bcrypt"
+
+	"tea.kareha.org/site/oddauth/internal/config"
 )
 
-func basicAuth(cfg *Config, handler http.Handler) http.Handler {
+func unauthorized(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate", `Basic realm="Restricted"`)
+	http.Error(w, "Unauthorized", http.StatusUnauthorized)
+}
+
+func basicAuth(cfg *config.Config, handler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 
 		needAuth := false
@@ -26,19 +35,25 @@ func basicAuth(cfg *Config, handler http.Handler) http.Handler {
 		}
 
 		user, pass, ok := r.BasicAuth()
-		if !ok ||
-			subtle.ConstantTimeCompare([]byte(user), []byte(cfg.Auth.Username)) != 1 ||
-			subtle.ConstantTimeCompare([]byte(pass), []byte(cfg.Auth.Password)) != 1 {
-			w.Header().Set("WWW-Authenticate", `Basic realm="Restricted"`)
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		if !ok {
+			unauthorized(w)
 			return
 		}
+		if subtle.ConstantTimeCompare([]byte(user), []byte(cfg.Auth.Username)) != 1 {
+			unauthorized(w)
+			return
+		}
+		if bcrypt.CompareHashAndPassword([]byte(cfg.Auth.PasswordHash), []byte(pass)) != nil {
+			unauthorized(w)
+			return
+		}
+
 		handler.ServeHTTP(w, r)
 	})
 }
 
 func main() {
-	cfg := Load("config.yaml")
+	cfg := config.Load("config.yaml")
 
 	target, err := url.Parse(cfg.Proxy.Target)
 	if err != nil {

@@ -1,4 +1,4 @@
-package main
+package config
 
 import (
 	"log"
@@ -16,8 +16,8 @@ type Config struct {
 	Paths []string `yaml:"paths"`
 
 	Auth struct {
-		Username string `yaml:"username"`
-		Password string `yaml:"password"`
+		Username     string `yaml:"username"`
+		PasswordHash string `yaml:"password-hash"`
 	} `yaml:"auth"`
 }
 
